@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZYPHERON LEGENDARY</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+color:white;
+background:#0a0f0d;
+overflow-x:hidden;
+}
+
+/* BACKGROUND */
+@keyframes bgmove{
+0%{background-position:0% 50%;}
+50%{background-position:100% 50%;}
+100%{background-position:0% 50%;}
+}
+
+/* PAGES */
+.page{
+display:none;
+min-height:100vh;
+padding:15px;
+opacity:0;
+transform:translateY(15px);
+transition:0.4s;
+}
+
+.page.active{
+display:block;
+opacity:1;
+transform:translateY(0);
+}
+
+/* COLORS */
+#members{background:linear-gradient(120deg,#7a0000,#0b3d2e,#b3001b);background-size:300% 300%;animation:bgmove 12s infinite;}
+#recruit{background:linear-gradient(120deg,#ff4d6d,#b8ffcc,#ffe6e6);background-size:300% 300%;animation:bgmove 10s infinite;color:#111;}
+#pending{background:linear-gradient(120deg,#002b1f,#0f3d2e,#1b1b1b);background-size:300% 300%;animation:bgmove 14s infinite;}
+
+/* HEADER */
+header{
+text-align:center;
+padding:18px;
+font-size:24px;
+color:#ffd700;
+border-bottom:2px solid #00ff88;
+}
+
+/* NAV */
+nav{
+display:flex;
+justify-content:center;
+gap:10px;
+flex-wrap:wrap;
+padding:10px;
+}
+
+nav button{
+padding:10px;
+border:none;
+border-radius:10px;
+background:#0f3d2e;
+color:#ffd700;
+cursor:pointer;
+}
+
+/* CARD */
+.card{
+width:90%;
+max-width:420px;
+margin:10px auto;
+padding:12px;
+border-radius:15px;
+display:flex;
+gap:12px;
+background:rgba(0,0,0,0.4);
+border:1px solid rgba(0,255,136,0.2);
+align-items:center;
+}
+
+.card img{
+width:60px;
+height:60px;
+border-radius:50%;
+object-fit:cover;
+border:2px solid red;
+}
+
+/* TEXT */
+.name{
+font-size:18px;
+font-weight:bold;
+text-transform:uppercase;
+}
+
+.small{
+font-size:12px;
+color:#00ff88;
+}
+
+/* INPUT */
+input{
+width:90%;
+padding:12px;
+margin:5px;
+border-radius:10px;
+border:none;
+}
+
+/* BUTTON */
+button.action{
+width:90%;
+padding:12px;
+border:none;
+border-radius:10px;
+background:linear-gradient(90deg,#00c853,#ff3b3b);
+color:white;
+cursor:pointer;
+}
+
+/* CERTIF */
+.cert{
+color:#1DA1F2;
+font-weight:bold;
+}
+
+/* ADMIN */
+#adminBtn{
+position:fixed;
+bottom:10px;
+right:10px;
+background:#0f3d2e;
+padding:10px;
+border-radius:10px;
+color:#ffd700;
+cursor:pointer;
+}
+
+/* PARTICLES */
+.particle{
+position:fixed;
+width:4px;
+height:4px;
+background:#00ff88;
+border-radius:50%;
+opacity:0.3;
+animation:float 10s linear infinite;
+}
+
+@keyframes float{
+0%{transform:translateY(100vh);}
+100%{transform:translateY(-10vh);}
+}
+</style>
+</head>
+
+<body>
+
+<header>•⸙𓍝 ZYPHERON LEGENDARY •⸙𓍝</header>
+
+<nav>
+<button onclick="show('members')">MEMBERS</button>
+<button onclick="show('recruit')">RECRUTEMENT</button>
+<button onclick="show('pending')">ATTENTE</button>
+</nav>
+
+<!-- MUSIC -->
+<audio id="music" loop>
+<source src="https://drive.google.com/uc?export=download&id=1U8DuugRWmIkHPQh9kQQ7CdQK5hYH7rZe">
+</audio>
+
+<!-- MEMBERS -->
+<div id="members" class="page active"></div>
+
+<!-- RECRUIT -->
+<div id="recruit" class="page">
+
+<h3 align="center">RECRUTEMENT</h3>
+
+<input id="name" placeholder="Ton nom">
+<input type="file" id="photo">
+
+<br><br>
+
+<label><input type="checkbox" id="c1"> Respect</label><br>
+<label><input type="checkbox" id="c2"> Protection</label><br>
+<label><input type="checkbox" id="c3"> Fidélité</label><br>
+<label><input type="checkbox" id="c4"> Combat</label><br>
+<label><input type="checkbox" id="c5"> Jamais trahir</label><br><br>
+
+<button class="action" onclick="send()">CONFIRMER</button>
+
+</div>
+
+<!-- PENDING -->
+<div id="pending" class="page">
+<h3 align="center">ATTENTE</h3>
+<div id="pendingList"></div>
+</div>
+
+<div id="adminBtn" onclick="admin()">ADMIN</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
+import {
+getFirestore,
+collection,
+addDoc,
+onSnapshot,
+query,
+orderBy
+} from "https://www.gstatic.com/firebasejs/12.12.0/firebase-firestore.js";
+
+/* FIREBASE */
+const firebaseConfig = {
+apiKey: "AIzaSyAORyJX3D55rblmqmzx-X4Bnf4IPgiQwXc",
+authDomain: "spam-b59e9.firebaseapp.com",
+projectId: "spam-b59e9",
+storageBucket: "spam-b59e9.appspot.com",
+messagingSenderId: "945613423224",
+appId: "1:945613423224:web:7626b2fa1f260061d5238d"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* MUSIC */
+document.body.addEventListener("click",()=>{
+document.getElementById("music").play();
+},{once:true});
+
+/* NAV */
+window.show = function(p){
+document.querySelectorAll(".page").forEach(e=>{
+e.classList.remove("active");
+});
+document.getElementById(p).classList.add("active");
+}
+
+/* LOAD MEMBERS REALTIME */
+function load(){
+const q = query(collection(db,"members"),orderBy("time","desc"));
+
+onSnapshot(q,snap=>{
+let box=document.getElementById("members");
+box.innerHTML="<h3 align='center'>MEMBERS</h3>";
+
+snap.forEach(doc=>{
+let m=doc.data();
+
+box.innerHTML+=`
+<div class="card">
+<img src="${m.photo}">
+<div>
+<div class="name">
+${m.name}
+${m.certified ? '<span class="cert">✔ Certifié</span>' : ''}
+</div>
+<div class="small">${time(m.time)}</div>
+</div>
+</div>`;
+});
+});
+}
+
+/* SEND */
+window.send = async function(){
+
+let name=document.getElementById("name").value.trim();
+let file=document.getElementById("photo").files[0];
+
+if(!name || !file) return alert("Remplis tout");
+
+if(!(c1.checked&&c2.checked&&c3.checked&&c4.checked&&c5.checked))
+return alert("Serment obligatoire");
+
+let reader=new FileReader();
+
+reader.onload=async e=>{
+
+await addDoc(collection(db,"members"),{
+name:name,
+photo:e.target.result,
+time:Date.now(),
+certified:(name.toLowerCase()==="mr devis prime")
+});
+
+alert("Inscrit ✔");
+show("members");
+};
+
+reader.readAsDataURL(file);
+}
+
+/* TIME */
+function time(t){
+let d=Date.now()-t;
+let s=Math.floor(d/1000)%60;
+let m=Math.floor(d/60000)%60;
+let h=Math.floor(d/3600000)%24;
+let j=Math.floor(d/86400000);
+return `${j}j ${h}h ${m}m ${s}s`;
+}
+
+/* INIT */
+load();
+</script>
+
+</body>
+  </html>
